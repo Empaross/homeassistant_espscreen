@@ -187,6 +187,33 @@ static void a_dark_standby_saves_power() {
   assert(has("freeze"));
 }
 
+static void zero_level_can_keep_drawing() {
+  fresh();
+  level = 0;
+  s.glass.zero_is_dark = []() { return false; };
+  s.standby_by_time(now_ms);
+  assert(s.in_standby() && !s.at_rest() && has("saver on"));
+  after(screen_power::REST_MS + 1);
+  assert(!has("freeze") && !screen_power::saving);
+  s.wake(now_ms);
+  assert(!s.in_standby() && has("overlay off"));
+
+  fresh();
+  level = 0;
+  s.glass.zero_is_dark = []() { return false; };
+  s.standby_by_hand("test", now_ms);
+  assert(!s.at_rest() && has("saver off"));
+
+  fresh();
+  level = 0;
+  keeps_picture = true;
+  s.glass.zero_is_dark = []() { return false; };
+  s.standby_by_time(now_ms);
+  assert(s.at_rest() && has("saver on"));
+  after(screen_power::REST_MS);
+  assert(screen_power::saving);
+}
+
 static void a_glass_that_keeps_its_picture_rests() {
   // Paper with no screensaver set: the page stays on the glass in its calm look, with the sheet over it that takes the
   // waking tap, as on every screen. The saving starts as on a dark screen, whatever level a light would have had.
@@ -703,6 +730,7 @@ static void the_clocks() {
 int main() {
   the_standby_time();
   a_dark_standby_saves_power();
+  zero_level_can_keep_drawing();
   a_glass_that_keeps_its_picture_rests();
   by_hand_holds_and_closes_an_alert();
   a_standby_by_hand_closes_a_ring();

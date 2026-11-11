@@ -19,6 +19,7 @@ substitutions:
   SCREEN_FIRMWARE_VERSION: "0.75.0"
   DASHBOARD_INBOX_INTERNAL: "false"
   CALIBRATION_ON_BOOT: "false"                     # a bench build: start on the touch test page
+  ZERO_BRIGHTNESS_DARK: "true"                     # false: keep drawing and allow the screensaver at standby level 0
   ROOM_NAME: ""                                    # top left until ESP Screens sends the screen name
   # The language of every text on the screen (app 0.2.90): a file in screen_manager/translations, English for any
   # text it lacks. ESP Screens writes it into the screen's own YAML, from Home Assistant's language or its Settings.
@@ -344,6 +345,7 @@ esphome:
             };
             glass.home_after = []() -> uint32_t { return runtime_tiles::auto_home ? (uint32_t) runtime_tiles::auto_home_seconds : 0; };
             glass.standby_level = []() { return runtime_tiles::standby_level(); };
+            glass.zero_is_dark = []() { return std::string("${ZERO_BRIGHTNESS_DARK}") == "true"; };
             glass.keeps = []() { return glass_kind::keeps(); };
             // Only a glass that keeps its picture rests in a calm page (screen_standby.h asks `keeps` first), so only a
             // build with such a glass carries what makes one. One print either way there: whole as the screen comes
@@ -1854,7 +1856,8 @@ sensor:
     lambda: |-
       #ifdef USE_ESP32
         if (!heap_caps_get_total_size(MALLOC_CAP_SPIRAM)) return 0;
-        if (!screen_standby::the().in_standby() || runtime_tiles::standby_level() != 0) return {};
+        if (!screen_standby::the().in_standby() || runtime_tiles::standby_level() != 0 ||
+            std::string("${ZERO_BRIGHTNESS_DARK}") != "true") return {};
         return heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM);
       #else
         return 0;

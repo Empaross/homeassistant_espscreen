@@ -79,6 +79,7 @@ struct Glass {
   bool (*away)() = []() { return false; };            // a card, the settings page or another page than page 1 is up
   uint32_t (*home_after)() = []() -> uint32_t { return 0; };  // Back to page 1 after so many seconds; 0: off
   int (*standby_level)() = []() { return 0; };        // the backlight's level in standby now (night or day)
+  bool (*zero_is_dark)() = []() { return true; };    // false: keep drawing at level 0
 
   bool (*keeps)() = []() { return false; };           // the glass shows its picture without a light (paper)
 
@@ -116,7 +117,7 @@ class Standby {
   }
   // In standby with nothing to light: the backlight at 0, or a glass that keeps its picture. What the power saving
   // of screen_power.h asks before it starts (its `dark`).
-  bool at_rest() const { return dimmed_ && (glass.keeps() || glass.standby_level() == 0); }
+  bool at_rest() const { return dimmed_ && (glass.keeps() || (glass.standby_level() == 0 && glass.zero_is_dark())); }
   // Something that is no finger is about to act on the page (a board's page key). True: it may, and the screen counts
   // as touched. False: the screen was in standby, and that press woke it instead.
   bool act(uint32_t now) {
@@ -143,7 +144,7 @@ class Standby {
     // Dark (a level of 0), or at rest on a glass that keeps its picture: the power saving of screen_power.h, once the
     // backlight has faded out. ESPHome puts its own Wi-Fi mode back when it connects again, so a screen that is saving
     // dozes again here, within the minute.
-    if (dimmed_ && (level == 0 || keeps)) {
+    if (at_rest()) {
       if (screen_power::saving) screen_power::doze_wifi(true);
       else screen_power::rest();
     } else {
@@ -153,7 +154,7 @@ class Standby {
     // A glass that keeps its picture shows its page calm while it rests, under the screensaver where one is set.
     if (keeps) glass.calm(dimmed_);
     glass.overlay(dimmed_);
-    glass.saver(dimmed_ && (level > 0 || keeps));
+    glass.saver(dimmed_ && (level > 0 || keeps || (!hand_ && !glass.zero_is_dark())));
   }
 
   // ---- out of standby ----
