@@ -42,7 +42,7 @@ inline void saver_clock_draw() {
   // the clock stood on the page's own colour, a lit white glass in the light look.
   // The clock stands on the stage (theme::stage_ground): where there is no light to save, that is the page itself.
   lv_obj_set_style_bg_color(saver_root, lv_color_hex(theme::stage_ground(theme::hex(theme::CAMERA_PAGE))), 0);
-  const uint32_t ink = theme::stage_ink();
+  const uint32_t ink = saver_view::zero_level_ink(theme::stage_ink(), !glass_kind::keeps() && standby_level() == 0);
   const uint32_t soft = theme::soft(ink, theme::hex(theme::CAMERA_PAGE), 150);
   const auto l = saver_view::clock(width, height, digits_h, date.empty() ? 0 : date_h, date.empty() ? 0 : gap);
   const int time_w = digits ? text_width(time, digits) : width;
